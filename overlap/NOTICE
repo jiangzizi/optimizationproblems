@@ -1,0 +1,11 @@
+witness_1753088.json is a modified derivative of witness.json (N = 876,544) of Filip Majchrzak, "An 876,544-cell certificate for the Erdős
+minimum overlap problem" (2026), https://github.com/kosza123/optimizationproblems/tree/60eb8f3db442822bb8ef4f6a4344316ee44cd0c7, MIT licence,
+SHA-256 fcd85736635b4850064f2f016d4931f2914933fbfcf4598450e83bac7621c37e.
+Changes: every cell was divided into two equal cells and the heights were adjusted.
+
+That witness goes back to
+witness_876544.json is a modified derivative of
+- the 438,272-cell witness of Eren Ercan, doi 10.5281/zenodo.25618379 (anc/majchrzak.json plus anc/refinement.json), and
+- witness.json of Filip Majchrzak, "Two common cuts and a certified upper bound for minimum overlap", v1.0 (2026),
+  doi 10.5281/zenodo.25584372, distributed under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+Changes: every cell was divided into two equal cells and the heights were adjusted.
