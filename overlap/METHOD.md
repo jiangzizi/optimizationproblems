@@ -17,33 +17,24 @@ Represent a perturbation by numerator changes x with total zero. The exact overl
     [T(H+x,k) − T(H,k)]/D =
        Σᵢ [ xᵢ (1 − Hᵢ₋ₖ/D) − (Hᵢ/D)xᵢ₋ₖ − xᵢ xᵢ₋ₖ / D ].
 
-The numerical search works on this change and the gaps of each parent coefficient below its maximum. This avoids directly subtracting almost equal normalized floating-point peaks. We apply the derivative and transpose by FFT, and precondition the search on the ordered free indices by weighted sums of pairwise differences. The integer projection floors a proposed change and rounds up the largest remainders to preserve mass. Only the exact integer audit decides whether to accept a certificate.
+## H200 search
 
-First, a CUDA-graph L-BFGS implementation on one H200 minimized a sequence of smooth log-sum-exp objectives. The recurrence in hist.py is adapted from [our Sidon solver](https://shoal.club/shoal/sidon-autocorrelation-constant/blob/cd62ffe2682e552b40d1ceeb8ec2a03c277b7b3d/routes/zhizhi-h200-sidon/compact.py). The parent and proposals were screened with a five-limb floating FFT. SSH disconnected during the transfer of the first optimized vector. The recovered 685,440 numerator differences are stored in prefix.delta.i32.gz as gzipped signed little-endian 32-bit integers. The raw prefix of unsigned 64-bit heights has SHA-256 `14517504736ba38313c360c6c82dafbc4e44de31cd08ea1e7dee88df82f4f094`. This incomplete prefix is initialization data only.
+The earlier hybrid search used the part of a GPU array returned before an SSH interruption. After reconnecting we recovered the complete A and B outputs, their successful exit statuses and their logs. Both had started from the public reference. The new search used B directly. The older mixed GPU/CPU result, called deep, is a comparison only.
 
-Then hybrid.py took one fifth of this prefix displacement, zero-padded the tail and recentered it on free coordinates. Starting with parent gaps from the six-prime NTT, it minimized squared hinge losses through preconditioned conjugate directions and a piecewise-quadratic line search. The full floating overlap change includes the quadratic residual. The selected integer candidates are rechecked over all 3,506,175 shifts. The reference, the GPU initialization and the final numerical search are separable from the exact certificate.
+The optimizer uses FP64. We split heights into five base-1024 limbs, keeping the high digit 1024 for D. A rounded FFT estimates every reference gap in units of D. To avoid subtracting almost equal normalized peaks, the solver works with these gaps and the unnormalized change given above. Its smooth objective is temperature times log-sum-exp of the updated scores divided by temperature. The actual maximum is tracked separately. An FFT implements the changes and their derivatives, including the quadratic term. The Fourier length is 4194304.
+
+Within a run we freeze the heights within the specified margin of either box endpoint. On the ordered free list, differences at ranks 1, 4, 16, 64, 256, 1024 and 4096 have weights equal to the rank gap raised to the negative exponent. A compact L-BFGS inverse applies this preconditioner, using the circular history in hist.py adapted from [our Sidon solver](https://shoal.club/shoal/sidon-autocorrelation-constant/blob/cd62ffe2682e552b40d1ceeb8ec2a03c277b7b3d/routes/zhizhi-h200-sidon/compact.py). Each CUDA graph replay tries one centered step with Armijo backtracking. A rejected step consumes a trial. The history resets at each new temperature. Floor the best displacement and round up the largest remainders to preserve the integer sum exactly. Only complete integer checks determine the bound.
 
 ## Reproduction
 
-For offline replication start with the packaged parent.u64. If that file is absent, prepare.py can also convert an existing upstream JSON or download only that pinned file. The search uses NumPy 2.3.5 and SciPy 1.16.3 on CPU. For the optional CUDA stage we used PyTorch 2.14.0+cu130 on H200. Commands run from this directory with the integer verifier in ../verify. Floating search trajectories may vary. Use the saved unsigned heights for reproducible exact results.
+On a single NVIDIA H200 with PyTorch 2.14.0+cu130 we used the commands in search.sh. The executable selected from the environment was Python 3.12. Input parent.u64 is the pinned upstream H array serialized as unsigned little-endian 64-bit words without a header. Iterates are rounded only at the end of each named run. The precision of the actual bound comes from the saved integer file. The path of the optimizer can depend on the GPU and software versions.
 
 ```sh
-sh ../verify/build.sh
-python3 prepare.py
-python3 ../verify/verify.py overlap parent.u64 ../verify/parent.coeff --expect 211593716563708023789478804323635925/555575763863226556252763107226550272
-python3 recover.py
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -Bu hybrid.py ../verify/parent.coeff
-python3 emit.py hybrid.u64 --output hybrid.json
+CUDA_VISIBLE_DEVICES=1 PYTHON=python3 bash search.sh trial
 ```
 
-The optional GPU stage that produced the initialization uses one visible GPU with `python3 -Bu polish.py parent.u64 gpu.u64`. Its split FFT is a screening tool only. The saved prefix allows the subsequent stages to run without the H200.
+The script creates a new output folder. It first runs A as a separate control and then runs B, C, D and E in succession. STAGES.json gives the parameters, input lineage, number of attempted and accepted steps, SHA-256 of every output, exact ratios and hashes of the full coefficient profiles. The logged times start after CUDA graph capture and end at the last temperature. They exclude setup, final serialization and exact checks. To audit the result without requiring any GPU or intermediate files, run the accompanying integer verifier on parent.u64 and candidate.u64. It checks mass and range, recomputes the complete signed overlap and directly re-sums selected shifts. We compared all 3506175 coefficients, byte for byte, from a six-prime NTT and a separate GMP packed multiplication on each of the seven arrays.
 
-Finally, deep.py restarts from the first CPU certificate, recomputes the exact input gaps from hybrid.coeff, adjusts the Laplacian exponent from 1.5 to 1.35 and uses smaller targets. On the recorded run the first CPU stage used 196 updates. The second used 300 before the remaining hinge thresholds were satisfied. The seed after the first CPU stage has SHA-256 `1d954108c916585c9e98f6602f0f60b71aa7ef3c2a8666941d544cbeb71398cf` as a raw array. The second stage assumes the same input peak. A different numerical stack can change the optimizer path. To check the final claim, use the packaged final array directly.
+## Saved result
 
-```sh
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -Bu deep.py hybrid.coeff
-python3 emit.py deep.u64 --output deep.json
-python3 ../verify/verify.py overlap deep.u64 deep.coeff --expect 211593716563707344266431526505389299/555575763863226556252763107226550272 --better-than 211593716563708023789478804323635925/555575763863226556252763107226550272
-```
-
-The final unsigned array deep.u64 (candidate.u64 in the verification package) has SHA-256 `3c800bf21d1d418d07dd2e59c126affd4d5009cc8f3c8c142f1b7514fc8e5816`. Its unique maximum T(+665922) is 423187433127414688532863053010778598. Its upper bound is 0.380854836237597599355391788914831583201044 rounded upward, a decrease of about 1.223097 × 10⁻¹⁵ from Bal2026g. We claim only a strict improvement over the identified public witness. No independent review or proof of optimality is implied.
+The archived candidate is the full E vector, SHA-256 `2e2fcb94d5c9ed5a32a9cca8154dd6ca87860b77a250d4968369123e6e31cf6f`. It has its unique maximum at signed shift −206462. The exact upper bound is 423187433127319071194546792507951677 / 1111151527726453112505526214453100544. [The final report](../reports/overlap.json) records the comparisons with the public reference and the first version of PR #1593.

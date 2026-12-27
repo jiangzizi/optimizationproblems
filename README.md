@@ -1,57 +1,51 @@
-# Two exact upper-bound improvements
+# H200 refinements for constants 1a and 1b
 
-**Computational note, 27 December 2026 UTC.** Both comparisons are with pinned public witnesses, including provisional submissions. The files here have been checked by two integer computations in the same research session. Independent reproduction and public review remain open. These improvements do not determine either infimum.
+**27 December 2026 UTC.** New integer certificates for [PR #1592](https://github.com/teorth/optimizationproblems/pull/1592) and [PR #1593](https://github.com/teorth/optimizationproblems/pull/1593). All bounds in the table are rounded upward to 21 decimal places. The decreases come from exact fractions. The results await independent verification.
 
-| Constant | Cells | Public reference | Candidate | Decrease from the exact fractions |
+| Constant | Public starting point | [First PR version](https://github.com/jiangzizi/optimizationproblems/tree/de603c8e2a4d09ff657d2445ae69b1ddcbc25816) | H200 refinement | Decrease from first PR |
 |---|---:|---:|---:|---:|
-| [Sidon autoconvolution, 1a](https://teorth.github.io/optimizationproblems/constants/1a.html) | 989,586 | [1.502640211943341604299](https://github.com/teorth/optimizationproblems/pull/1577) | **1.502640211916909485655** | ≈ 2.643211864e-11 |
-| [Erdős minimum overlap, 1b](https://teorth.github.io/optimizationproblems/constants/1b.html) | 1,753,088 | [0.380854836237598822453](https://github.com/teorth/optimizationproblems/pull/1583) | **0.380854836237597599356** | ≈ 1.223096995e-15 |
+| [Sidon autoconvolution](https://teorth.github.io/optimizationproblems/constants/1a.html) | [1.502640211943341604299](https://github.com/teorth/optimizationproblems/pull/1577) | 1.502640211916909485655 | **1.502640209900756640133** | ≈ 2.0161528e-09 |
+| [Erdős minimum overlap](https://teorth.github.io/optimizationproblems/constants/1b.html) | [0.380854836237598822453](https://github.com/teorth/optimizationproblems/pull/1583) | 0.380854836237597599356 | **0.380854836237511546882** | ≈ 8.6052474e-14 |
 
-Both columns of bounds round upward to 21 places. Each candidate is an entire vector in increasing cell order, encoded as unsigned 64-bit little-endian heights with no header. Keep [the Sidon credits](sidon/attribution/CREDIT.md), [the overlap license](overlap/LICENSE) and [its notices](overlap/NOTICE) with the data.
+## Check the numbers
 
-## Reproduce both comparisons
+Run `python3 -IB replay.py` in a writable checkout with Python 3.9+ and a C++17 compiler on a little-endian host. Use `python3 -IB replay.py --gmp` to also check all coefficients by a separate packed integer product. Neither check requires a GPU, Python packages or network access. See the [build notes](verify/README.md) and [recorded replay](reports/replay.log).
 
-From the unzipped directory, run `python3 -IB replay.py`. This requires Python 3.9+, a little-endian machine and a C++17 compiler supporting unsigned 128-bit integers. The standard test has no network or Python package dependencies. On Linux, `OPENMP=0` disables parallel compilation if necessary. To compare every coefficient against a second algorithm, run `python3 -IB replay.py --gmp` with 64-bit GMP and its shared library available. See [the verifier documentation](verify/README.md). The scripts build into a writable directory and use a temporary folder for coefficients.
-
-The first method reconstructs the unpadded integer convolution by six prime-field transforms and mixed-radix reconstruction. The second packs the arrays into base 2¹⁹² and uses exact GMP multiplication. Fewer than 2²⁶ products of two numbers below 2⁶⁴ contribute to a coefficient, so no carry crosses a slot. The verification compares the two output files byte for byte, checks the total, re-sums the largest and nearby coefficients directly and compares both reduced fractions using integers. Small test cases include negative controls. The reports record SHA-256 digests of the inputs and full coefficient sequences.
+Each candidate is a complete array of unsigned little-endian 64-bit integers without a header. The six-prime transform and the GMP product agree byte for byte on both candidates, both public references and their pairwise sums. The check also directly re-sums the maximum, neighboring coefficients and runner-up. For the comparisons with the first PR versions, the two original fractions are preserved in [the first 1a report](reports/initial-1a.json) and [the first 1b report](reports/initial-1b.json).
 
 ## Sidon autoconvolution
 
-[Gebendorfer's N-R](https://github.com/RhudeJJJJ/optimizationproblems/tree/f36ad9e7b2bc5781af3ccc7efc17ed6a7de8b752/AC1-NR) is the reference. This work changes 604,278 heights and preserves their sum. The supplied raw data are [the reference](sidon/NR.bin) and [the candidate](sidon/candidate.u64). The derived numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See [sources and prior modifications](sidon/attribution/).
+The search starts from [Gebendorfer's N-R](https://github.com/RhudeJJJJ/optimizationproblems/tree/f36ad9e7b2bc5781af3ccc7efc17ed6a7de8b752/AC1-NR). It changes 857,971 of the 989,586 heights and preserves their sum. [Reference](sidon/NR.bin), [candidate](sidon/candidate.u64), [report](reports/sidon.json), [method](sidon/METHOD.md). The numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See the [upstream credits](sidon/attribution/CREDIT.md).
 
-For N equal cells of width w = 1/(2N) on [−1/4, 1/4], let the nonnegative heights be aᵢ and let S = Σ aᵢ. Each pair of cell indicators contributes a triangle of height w to the convolution. Hence the maximum occurs at a knot, with value w times the maximum M of Σᵢ₊ⱼ₌ₖ aᵢaⱼ. The squared integral is (wS)². The exact quotient [in the report](reports/sidon.json) is
+Each height covers a cell of width w = 1/(2N) in [−1/4,1/4]. Each pair of indicators contributes a triangle of height w. The peak occurs at a knot, where the maximum discrete linear self-convolution coefficient M gives height wM. The mass is wS. The bound is
 
     S = 8913398255101964381833
-    M = 60319549792699725452301234336671612100 at zero-based k = 922963 among 1979171 coefficients
-    2NM/S² = 119382764002317101022881938564579027863181200/79448668454054743311215228537992585820439889
-    SHA-256 = 2e0c32d9e2b2b3721b0d001dc033d14d03038d8633410b132c0370e5015c252b
+    M = 60319549711766557957705898181634438214 at unique zero-based index 1109437
+    2NM/S² = 119382763842136442046268697915941794348878808/79448668454054743311215228537992585820439889
+    SHA-256 = 5650ac88f969363b9fce1316caae8d09050d52221051b4c74dcd6e4389258a72
 
 ## Erdős minimum overlap
 
-[BalAlperen's Bal2026g](https://github.com/BalAlperen/erdos36-1b-ub-1753088/tree/d2d73fb2a8cee98b65b96e3a1fd0de3e83b885bb) is the reference. This work changes 1,006,692 heights while preserving their sum. See [Erdős problem 36](https://www.erdosproblems.com/36), [the reference](overlap/parent.u64) and [the candidate](overlap/candidate.u64).
+The search starts from [BalAlperen's Bal2026g](https://github.com/BalAlperen/erdos36-1b-ub-1753088/tree/d2d73fb2a8cee98b65b96e3a1fd0de3e83b885bb). It changes 1,006,716 of the 1,753,088 heights and preserves their sum. [Reference](overlap/parent.u64), [candidate](overlap/candidate.u64), [report](reports/overlap.json), [method](overlap/METHOD.md). See the [license](overlap/LICENSE) and [upstream notices](overlap/NOTICE).
 
-For N equal cells on [−1,1], define f by aᵢ/D with D = 2⁵⁰ and 0 ≤ aᵢ ≤ D. The identity 2Σ aᵢ = ND gives integral one. Both f and its complement on this interval are extended by zero outside it. The overlap linearly interpolates values at grid shifts. At shift k in cells its value is 2T(k)/(ND²), where T(k) = Σᵢ aᵢ(D−aᵢ₋ₖ) over valid indices. The [exact report](reports/overlap.json) gives
+Each cell has width 2/N in [−1,1]. For D = 2⁵⁰ the heights aᵢ/D and their complements are extended by zero. The height constraints 0 ≤ aᵢ ≤ D and 2Σ aᵢ = ND ensure admissibility. The overlap interpolates linearly between grid shifts. For T(k) = Σᵢ aᵢ(D−aᵢ₋ₖ) over pairs in range, the bound is
 
     Σ aᵢ = 986900807943461011456
-    M = max T(k) = 423187433127414688532863053010778598 at k = 665922 among 3506175 shifts
-    2M/(ND²) = 211593716563707344266431526505389299/555575763863226556252763107226550272
-    SHA-256 = 3c800bf21d1d418d07dd2e59c126affd4d5009cc8f3c8c142f1b7514fc8e5816
+    M = 423187433127319071194546792507951677 at unique signed shift -206462
+    2M/(ND²) = 423187433127319071194546792507951677/1111151527726453112505526214453100544
+    SHA-256 = 2e2fcb94d5c9ed5a32a9cca8154dd6ca87860b77a250d4968369123e6e31cf6f
 
-## A whole interval of strict improvements
+## Checking the interpolation between each public reference and its refinement
 
-Let x be the reference, y the candidate, d = y−x and F the maximum of the unscaled coefficients. Every z(t) = x + td, 0 ≤ t ≤ 1, satisfies the same box and mass constraints. At each index the coefficient along the segment equals the linear interpolation of its endpoint values minus t(1−t) times its quadratic coefficient in d. For 1a that coefficient is Σᵢ dᵢdₖ₋ᵢ and for 1b it is −Σᵢ dᵢdᵢ₋ₖ. In either case its absolute value is at most E = Σᵢ dᵢ² by Cauchy–Schwarz with zero padding. Thus
+Let x and y be the two integer vectors and A and B their raw coefficient arrays. Compute H from x+y using the same formula, doubling D in the overlap case. By bilinearity, the raw profile at (1−t)x+ty is (1−t)²A + t(1−t)(H−A−B) + t²B. Set F=max A, G=max B and L=max(H−A−B). Its peak is at most
 
-    F(z(t)) ≤ F(x) − t [F(x)−F(y)−(1−t)E].
+    F − t(1−t)(2F−L) − t²(F−G).
 
-| Profile | F(x)−F(y) | E |
-|---|---:|---:|
-| 1a | 1061048069948923041331872054 | 473487898748561961310022 |
-| 1b | 1359046094555636493252 | 1561713216504682 |
+Since G < F, a nonnegative margin 2F−L proves that every interpolation with 0 < t ≤ 1 strictly improves on the public reference. The mass is constant and the box constraints are convex. This test does not establish monotonicity.
 
-The bracket is strictly positive for 0 < t ≤ 1 in both cases. The normalizing factor is constant along each segment. This proves strict improvement over the respective reference at every positive interpolation parameter. It does not establish monotonicity or local optimality.
+| Constant | Exact margin 2F−L | Full interval certified |
+|---|---:|---|
+| 1a | 58403592613062889079135410996 | yes |
+| 1b | 27318695994683678427996 | yes |
 
-## Search and attribution
-
-See [Sidon search](sidon/METHOD.md) and [overlap search](overlap/METHOD.md) for the algorithms and replay commands. Both public reference profiles were recomputed on the H200 host. A connection failure interrupted transfer of the GPU overlap vector. The saved prefix initialized the local overlap solver. The final optimizations and the double verification used the local CPU. The Sidon candidate uses the full N-R reference, with no dependence on a missing GPU checkpoint. Both new integer arrays are self-contained.
-
-Codex assisted with the search, implementation, arithmetic checks and writing. No external submission or review is implied.
+The endpoint comparisons rely on complete integer calculations. OpenAI Codex assisted with optimization, numerical checks and writing. The computations were performed on the submitting side.

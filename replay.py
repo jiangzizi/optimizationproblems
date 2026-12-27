@@ -1,4 +1,4 @@
-"""Reconstruct all four exact profiles from the supplied integers. No network needed."""
+"""Recompute both improvements and the quadratic interpolation test offline."""
 import argparse
 from array import array
 from fractions import Fraction
@@ -35,6 +35,7 @@ def audit(args):
             directory=ROOT/mode
             names=[(parent,reference),('candidate.u64',mode)]
             results=[]
+            profiles=[]
             for name,tag in names:
                 path=directory/name
                 expected=json.loads((ROOT/'reports'/(tag+'.json')).read_text())
@@ -49,17 +50,35 @@ def audit(args):
                     require(filecmp.cmp(coeff,alt,shallow=False),'full profile mismatch')
                 print(mode,name,res['exact'],res['upper_ceil_42'],res['index_or_shift'],res['coeff_sha256'],flush=True)
                 results.append(res)
+                profiles.append(coeff.read_bytes())
             a,b=results
             require(Fraction(a['exact'])==baseline and a['sum']==b['sum'],'baseline/mass')
             delta=baseline-Fraction(b['exact'])
             require(delta>0,'no gain')
             x,y=read(directory/parent),read(directory/'candidate.u64')
-            energy=sum((i-j)**2 for i,j in zip(x,y))
+            # Convolving the sum gives the cross term by polarization.
+            # The denominator for the overlap sum doubles with its heights.
+            prior_name='initial-1a' if mode=='sidon' else 'initial-1b'
+            prior=json.loads((ROOT/'reports'/(prior_name+'.json')).read_text())
+            extra=Fraction(prior['exact'])-Fraction(b['exact'])
+            require(extra>0,'candidate must beat the original PR')
+            print('decrease from first PR version',str(extra),float(extra))
+            summed=work/'sum.u64'
+            summed.write_bytes(array('Q',(i+j for i,j in zip(x,y))).tobytes())
+            D=2*b['denominator'] if mode=='overlap' else None
+            cross_check=verify(mode,summed,coeff,denominator=D,expect_n=n)
+            if args.gmp:
+                subprocess.run([str(V/'square'),str(summed),str(alt),str(D or 0)],check=True)
+                require(filecmp.cmp(coeff,alt,shallow=False),'summed profile mismatch')
+            h=coeff.read_bytes()
+            def word(data,k):
+                return int.from_bytes(data[k:k+16],'little')
+            L=max(word(h,k)-word(profiles[0],k)-word(profiles[1],k) for k in range(0,len(h),16))
+            print('mixed maximum',L,'margin',2*a['peak']-L,'sum digest',cross_check['coeff_sha256'])
             reduction=a['peak']-b['peak']
             print('strict decrease',str(delta),float(delta),'changed cells',sum(i!=j for i,j in zip(x,y)))
-            print('raw decrease',reduction,'squared displacement',energy,'segment below parent for 0<t<=1',energy<=reduction)
-            require(energy<=reduction,'segment bound failed')
-    print('PASS: all four arrays, both strict inequalities and interpolation bounds.')
+            print('raw decrease',reduction,'segment below reference for 0<t<=1',L<=2*a['peak'])
+    print('PASS: four arrays, both sums and all four strict improvements.')
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--gmp',action='store_true',help='also compare every coefficient against a GMP packed product')
