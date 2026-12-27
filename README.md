@@ -4,14 +4,14 @@
 
 | Constant | Public reference | [First PR version](https://github.com/jiangzizi/optimizationproblems/tree/de603c8e2a4d09ff657d2445ae69b1ddcbc25816) | [H200 starting vector](https://github.com/jiangzizi/optimizationproblems/tree/9275ad967a9e7271f5865b76dc471565139c7612) | Current certificate |
 |---|---:|---:|---:|---:|
-| [Sidon autoconvolution](https://teorth.github.io/optimizationproblems/constants/1a.html) | [1.502640211943341604299](https://github.com/teorth/optimizationproblems/pull/1577) | 1.502640211916909485655 | 1.502640209900756640133 | **1.502640187546636639090** |
+| [Sidon autoconvolution](https://teorth.github.io/optimizationproblems/constants/1a.html) | [1.502640211943341604299](https://github.com/teorth/optimizationproblems/pull/1577) | 1.502640211916909485655 | 1.502640209900756640133 | **1.502640183194034206324** |
 | [Erdős minimum overlap](https://teorth.github.io/optimizationproblems/constants/1b.html) | [0.380854836237598822453](https://github.com/teorth/optimizationproblems/pull/1583) | 0.380854836237597599356 | 0.380854836237511546882 | **0.380854836237468504673** |
 
 The decreases come from subtracting the exact fractions before rounding.
 
 | Constant | From public reference | From first PR version | From H200 starting vector | History |
 |---|---:|---:|---:|---|
-| 1a | 2.43967050e-8 | 2.43702728e-8 | 2.23541200e-8 | [8 accepted runs](sidon/continuation.json) |
+| 1a | 2.87493074e-8 | 2.87228753e-8 | 2.67067224e-8 | [10 accepted runs](sidon/continuation.json) |
 | 1b | 1.30317780e-13 | 1.29094683e-13 | 4.30422085e-14 | [1 accepted run](overlap/continuation.json) |
 
 ## Check the numbers
@@ -22,16 +22,16 @@ Each candidate is a complete array of unsigned little-endian 64-bit integers wit
 
 ## Sidon autoconvolution
 
-The current vector differs from [Gebendorfer's N-R](https://github.com/RhudeJJJJ/optimizationproblems/tree/f36ad9e7b2bc5781af3ccc7efc17ed6a7de8b752/AC1-NR) at 890,309 of 989,586 heights and preserves the sum. [Reference](sidon/NR.bin), [candidate](sidon/candidate.u64), [report](reports/sidon.json), [method](sidon/METHOD.md). The numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See [the upstream credits](sidon/attribution/CREDIT.md).
+The current vector differs from [Gebendorfer's N-R](https://github.com/RhudeJJJJ/optimizationproblems/tree/f36ad9e7b2bc5781af3ccc7efc17ed6a7de8b752/AC1-NR) at 887,012 of 989,586 heights and preserves the sum. [Reference](sidon/NR.bin), [candidate](sidon/candidate.u64), [report](reports/sidon.json), [method](sidon/METHOD.md). The numerical data retain [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). See [the upstream credits](sidon/attribution/CREDIT.md).
 
 Each height covers a cell of width w = 1/(2N) in [−1/4,1/4]. Each pair of indicators contributes a triangle of height w. The peak occurs at a knot, where the maximum discrete linear self-convolution coefficient M gives height wM. The mass is wS.
 
     S = 8913398255101964381833
-    M = 60319548814419046703003861029958988908 at unique zero-based index 917851
-    2NM/S² = 119382762066131373501277557642385991995024176/79448668454054743311215228537992585820439889
-    Exact decrease from N-R = 1938285724152301330835751919745016312/79448668454054743311215228537992585820439889
-    Exact decrease from first PR = 1936185727521604380922193035868157024/79448668454054743311215228537992585820439889
-    SHA-256 = 470a17584fa2095c39004ca44796868572f5eb4918a0bdee31c96ea4065fa8de
+    M = 60319548639695239174810741406498321629 at unique zero-based index 1262166
+    2NM/S² = 119382761720322905908088524690982096215111188/79448668454054743311215228537992585820439889
+    Exact decrease from N-R = 2284094191745490363787155815524929300/79448668454054743311215228537992585820439889
+    Exact decrease from first PR = 2281994195114793413873596931648070012/79448668454054743311215228537992585820439889
+    SHA-256 = ef2cec711871f2fc4de3beed26818945a32f02c69048ce87c3b229f191b73888
 
 ## Erdős minimum overlap
 
@@ -56,7 +56,7 @@ Since G < F, a nonnegative margin 2F−L certifies strict improvement over the p
 
 | Constant | Margin 2F−L | Full interval |
 |---|---:|---|
-| 1a | -19994689971704534537553220301380 | inconclusive |
+| 1a | -33509067216579198540800900392600 | inconclusive |
 | 1b | 44988756759769301157252 | certified |
 
 OpenAI Codex assisted with optimization, numerical checks and writing. The submitting team ran both integer checks.

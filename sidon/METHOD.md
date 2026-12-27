@@ -25,7 +25,7 @@ The script uses a new output directory and writes each stage's log and integer f
 
 ## Continuing the H200 search
 
-The earlier procedure above produced [the original H200 vector](https://github.com/jiangzizi/optimizationproblems/blob/9275ad967a9e7271f5865b76dc471565139c7612/sidon/candidate.u64). The current [candidate](candidate.u64) follows 8 further accepted runs. Each run starts at the preceding accepted output. [The continuation log](continuation.json) records the arguments, integer hashes, exact scores and maximizing positions in order. A round number can skip unsuccessful attempts. The [current report](../reports/sidon.json) gives the complete integer result.
+The earlier procedure above produced [the original H200 vector](https://github.com/jiangzizi/optimizationproblems/blob/9275ad967a9e7271f5865b76dc471565139c7612/sidon/candidate.u64). The current [candidate](candidate.u64) follows 10 further accepted runs. Each run starts at the preceding accepted output. [The continuation log](continuation.json) records the arguments, integer hashes, exact scores and maximizing positions in order. A round number can skip unsuccessful attempts. The [current report](../reports/sidon.json) gives the complete integer result.
 
 To check the saved bound, run `python3 -IB replay.py` at the repository root. To reproduce the search separately, start from a Git checkout containing commit `9275ad967a9e7271f5865b76dc471565139c7612`, select one CUDA device and run the following in the `sidon` directory. If your checkout is shallow, obtain the pinned vector from the link above instead of using `git show`. The earlier search script remains available to reproduce the steps before the pinned input.
 
