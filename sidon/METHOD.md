@@ -22,3 +22,38 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 bash search.sh trial
 ```
 
 The script uses a new output directory and writes each stage's log and integer file. The input hash, output hash, exact peak and trial counts can be checked against the included D, E and F logs. Stage D restarts from N-R. E restarts from D. F restarts from E. Timings in those logs exclude initialization, graph capture and the final exact checks. The CUDA path can vary with numerical libraries. Verify the archived candidate directly with the top-level replay script.
+
+## Continuing the H200 search
+
+The earlier procedure above produced [the original H200 vector](https://github.com/jiangzizi/optimizationproblems/blob/9275ad967a9e7271f5865b76dc471565139c7612/sidon/candidate.u64). The current [candidate](candidate.u64) follows 1 further accepted run. Each run starts at the preceding accepted output. [The continuation log](continuation.json) records the arguments, integer hashes, exact scores and maximizing positions in order. A round number can skip unsuccessful attempts. The [current report](../reports/sidon.json) gives the complete integer result.
+
+To check the saved bound, run `python3 -IB replay.py` at the repository root. To reproduce the search separately, start from a Git checkout containing commit `9275ad967a9e7271f5865b76dc471565139c7612`, select one CUDA device and run the following in the `sidon` directory. If your checkout is shallow, obtain the pinned vector from the link above instead of using `git show`. The earlier search script remains available to reproduce the steps before the pinned input.
+
+```sh
+set -e
+mkdir continuation-trial
+git show 9275ad967a9e7271f5865b76dc471565139c7612:sidon/candidate.u64 > continuation-trial/start.u64
+sh ../verify/square-build.sh
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -B - <<'PYTHON'
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+x = Path('continuation-trial/start.u64')
+for i, run in enumerate(json.loads(Path('continuation.json').read_text()), 1):
+    if sha256(x.read_bytes()).hexdigest() != run['input']:
+        raise SystemExit(f'Input hash mismatch at step {i}')
+    y = x.with_name(f'step-{i}.u64')
+    subprocess.run([sys.executable, '-Bu', 'optimize.py', str(x), str(y), *run['args']], check=True)
+    if not y.exists() or sha256(y.read_bytes()).hexdigest() != run['output']:
+        raise SystemExit(f'Search diverged at step {i}')
+    x = y
+if x.read_bytes() != Path('candidate.u64').read_bytes():
+    raise SystemExit('Final vector mismatch')
+print('Reproduced the saved vector exactly')
+PYTHON
+```
+
+Floating-point implementations can take different optimization paths. A hash mismatch in this optional search replay does not affect the separate integer check of the saved files.

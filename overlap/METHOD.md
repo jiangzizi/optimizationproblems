@@ -33,8 +33,42 @@ On a single NVIDIA H200 with PyTorch 2.14.0+cu130 we used the commands in search
 CUDA_VISIBLE_DEVICES=1 PYTHON=python3 bash search.sh trial
 ```
 
-The script creates a new output folder. It first runs A as a separate control and then runs B, C, D and E in succession. STAGES.json gives the parameters, input lineage, number of attempted and accepted steps, SHA-256 of every output, exact ratios and hashes of the full coefficient profiles. The logged times start after CUDA graph capture and end at the last temperature. They exclude setup, final serialization and exact checks. To audit the result without requiring any GPU or intermediate files, run the accompanying integer verifier on parent.u64 and candidate.u64. It checks mass and range, recomputes the complete signed overlap and directly re-sums selected shifts. We compared all 3506175 coefficients, byte for byte, from a six-prime NTT and a separate GMP packed multiplication on each of the seven arrays.
+The script creates a new output folder. It first runs A as a separate control and then runs B, C, D and E in succession. STAGES.json gives the parameters, input lineage, number of attempted and accepted steps, SHA-256 of every output, exact ratios and hashes of the full coefficient profiles. The logged times start after CUDA graph capture and end at the last temperature. They exclude setup, final serialization and exact checks. To audit the result without requiring any GPU or intermediate files, run the accompanying integer verifier on parent.u64 and the corresponding candidate.u64. It checks mass and range, recomputes the complete signed overlap and directly re-sums selected shifts. We compared all 3506175 coefficients, byte for byte, from a six-prime NTT and a separate GMP packed multiplication on each of the seven arrays.
 
-## Saved result
+## Original stage E
 
-The archived candidate is the full E vector, SHA-256 `2e2fcb94d5c9ed5a32a9cca8154dd6ca87860b77a250d4968369123e6e31cf6f`. It has its unique maximum at signed shift −206462. The exact upper bound is 423187433127319071194546792507951677 / 1111151527726453112505526214453100544. [The final report](../reports/overlap.json) records the comparisons with the public reference and the first version of PR #1593.
+The starting point for the continuation is the full E vector, SHA-256 `2e2fcb94d5c9ed5a32a9cca8154dd6ca87860b77a250d4968369123e6e31cf6f`. It has its unique maximum at signed shift −206462. The exact upper bound is 423187433127319071194546792507951677 / 1111151527726453112505526214453100544. [The original report](https://github.com/jiangzizi/optimizationproblems/blob/9275ad967a9e7271f5865b76dc471565139c7612/reports/overlap.json) records the comparisons with the public reference and the first version of PR #1593.
+
+## Continuing the H200 search
+
+The earlier procedure above produced [the original H200 vector](https://github.com/jiangzizi/optimizationproblems/blob/9275ad967a9e7271f5865b76dc471565139c7612/overlap/candidate.u64). The current [candidate](candidate.u64) follows 1 further accepted run. Each run starts at the preceding accepted output. [The continuation log](continuation.json) records the arguments, integer hashes, exact scores and maximizing positions in order. A round number can skip unsuccessful attempts. The [current report](../reports/overlap.json) gives the complete integer result.
+
+To check the saved bound, run `python3 -IB replay.py` at the repository root. To reproduce the search separately, start from a Git checkout containing commit `9275ad967a9e7271f5865b76dc471565139c7612`, select one CUDA device and run the following in the `overlap` directory. If your checkout is shallow, obtain the pinned vector from the link above instead of using `git show`. The earlier search script remains available to reproduce the steps before the pinned input.
+
+```sh
+set -e
+mkdir continuation-trial
+git show 9275ad967a9e7271f5865b76dc471565139c7612:overlap/candidate.u64 > continuation-trial/start.u64
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -B - <<'PYTHON'
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+x = Path('continuation-trial/start.u64')
+for i, run in enumerate(json.loads(Path('continuation.json').read_text()), 1):
+    if sha256(x.read_bytes()).hexdigest() != run['input']:
+        raise SystemExit(f'Input hash mismatch at step {i}')
+    y = x.with_name(f'step-{i}.u64')
+    subprocess.run([sys.executable, '-Bu', 'polish.py', str(x), str(y), *run['args']], check=True)
+    if not y.exists() or sha256(y.read_bytes()).hexdigest() != run['output']:
+        raise SystemExit(f'Search diverged at step {i}')
+    x = y
+if x.read_bytes() != Path('candidate.u64').read_bytes():
+    raise SystemExit('Final vector mismatch')
+print('Reproduced the saved vector exactly')
+PYTHON
+```
+
+Floating-point implementations can take different optimization paths. A hash mismatch in this optional search replay does not affect the separate integer check of the saved files.
